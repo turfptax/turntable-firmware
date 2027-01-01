@@ -148,6 +148,12 @@ def _update(mark):
         _write_mark({"state": "pulling", "crashes": crashes})
         pulling = True
         log = ugit.pull_all(isconnected=True, ignore=ignore)
+        # Ask once more. GitHub can hand out the old text of a file for a
+        # few minutes after a push; then the files do not match the list.
+        again = ugit.check_for_updates(isconnected=True, ignore=ignore)
+        if again["new"] or again["changed"]:
+            log.append("%s FAILED: not the newest text yet, try again in "
+                       "five minutes" % (again["new"] + again["changed"])[0])
     except Exception as exc:
         if pulling:
             _put_back("update failed: %r" % (exc,))
