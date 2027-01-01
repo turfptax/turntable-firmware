@@ -61,6 +61,12 @@ class MotorPins:
     def __init__(self, cfg, invert=False):
         Pin = machine.Pin
         self._en = Pin(cfg.PIN_EN, Pin.OUT, value=1)    # driver off first
+        # Then the 5 V for the driver. It has the whole Wi-Fi start to settle
+        # before the driver is first asked anything.
+        self.supply_pin = getattr(cfg, "PIN_SUPPLY_ON", None)
+        self._supply = None
+        if self.supply_pin is not None:
+            self._supply = Pin(self.supply_pin, Pin.OUT, value=1)
         self._step = Pin(cfg.PIN_STEP, Pin.OUT, value=0)
         # On the esp32 port Pin.OUT also leaves the input path on, so the
         # pulse counter can read DIR and STEP while they are outputs.

@@ -8,6 +8,10 @@ PIN_DIR = 6          # D5
 PIN_EN = 2           # D1, low enables the driver
 PIN_UART_TX = 3      # D2, through 1 kOhm to PDN_UART
 PIN_UART_RX = 4      # D3, straight to PDN_UART
+# The wire to the enable leg of the old board's step-up: high gives 5 V for
+# the driver. None if the step-up is always on. D6 is also the chip's serial
+# output, so the 5 V flickers for a moment at every restart, driver off.
+PIN_SUPPLY_ON = 43   # D6
 PIN_COUNT = None     # None: count the STEP pin itself. Or a jumper pin (8 = D9).
 # Home mark: "none", "digital" (a switch type sensor) or "analog" (a linear
 # Hall sensor and a magnet). Analog needs an ADC1 pin (GPIO 1 to 10 on the S3

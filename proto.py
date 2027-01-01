@@ -6,7 +6,7 @@ import json
 from settings import SettingsError, current_plan
 from stepper import MotionError
 
-VERSION = "1.2"
+VERSION = "1.3"
 NOT_A_NUMBER = float("inf")
 
 
