@@ -28,6 +28,7 @@ BACKUP = "/ugit.backup"
 # /config.json, /ugit.backup, /ugit_log.txt, /lib, /sd.
 IGNORE = ["/main.py", "/boot.py", "/wifi.json", "/settings.json",
           "/last_error.txt", "/" + MARK, "/" + RESULT, "/" + HOLD,
+          "/blackbox.txt", "/blackbox.old",
           "/README.md", "/LICENSE", "/.gitignore", "/.gitattributes"]
 
 TRIAL_MS = 600000        # a new version must be reached within ten minutes

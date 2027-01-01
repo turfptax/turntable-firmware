@@ -9,3 +9,5 @@ ugit.py
 ugit.backup
 ugit_log.txt
 __pycache__/
+blackbox.txt
+blackbox.old

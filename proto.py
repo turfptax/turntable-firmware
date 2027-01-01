@@ -6,7 +6,7 @@ import json
 from settings import SettingsError, current_plan
 from stepper import MotionError
 
-VERSION = "1.3"
+VERSION = "1.4"
 NOT_A_NUMBER = float("inf")
 
 
@@ -34,6 +34,31 @@ def _number(message, name, default=None):
     if abs(value) > 1e12:
         raise CommandError(name + " is out of range")
     return value
+
+
+# Commands that change something get a line in the black box before they run.
+# Commands that only read are left out so that the notes stay short.
+NOTED = ("enable", "disable", "move", "goto", "run", "stop", "home", "scan",
+         "zero", "set", "reboot", "hold")
+NOTED_ACTIONS = {"update": ("start",), "driver": ("init",),
+                 "wifi": ("set", "drop", "off")}
+
+
+def _noted(name, message):
+    if name in NOTED:
+        return True
+    return message.get("action") in NOTED_ACTIONS.get(name, ())
+
+
+def _brief(name, message):
+    """The fields of a command for the black box. Never a password."""
+    if name == "wifi":
+        return "action=%s" % (message.get("action"),)
+    parts = []
+    for key in sorted(message):
+        if key not in ("cmd", "id", "token", "password"):
+            parts.append("%s=%s" % (key, str(message[key])[:40]))
+    return " ".join(parts)
 
 
 class Proto:
@@ -65,6 +90,8 @@ class Proto:
             method = getattr(self, "cmd_" + name, None)
             if method is None:
                 raise CommandError("unknown command: " + name[:40])
+            if _noted(name, message):
+                self.app.note("cmd %s %s" % (name, _brief(name, message)))
             result = method(message, source, t_rx)
             if source == "tcp":
                 self.app.reached()     # keeps a new version that is on trial
@@ -205,7 +232,12 @@ class Proto:
         if block:
             motion.disable()
             raise CommandError(block)
+        values = self.app.settings.values
+        self.app.note("motor output on next: run_ma=%s hold_ma=%s"
+                      % (values["run_ma"], values["hold_ma"]))
         motion.enable()
+        self.app.note("motor output is on")
+        self.app.watch()
         out = {"enabled": True, "current": self._current()}
         out.update(self.app.driver.report())
         if not self.app.driver.ok():
@@ -415,6 +447,11 @@ class Proto:
         action = message.get("action", "status")
         if action == "status":
             return self.app.wifi_status()
+        if action == "off":
+            # Radio off until the next restart, to take its current away.
+            if source != "usb":
+                raise CommandError("wifi off can only be sent over USB")
+            return {"off": self.app.wifi_off()}
         if action == "drop":
             # To try the reconnect: leaves the network, joins again by itself.
             if source != "usb":
@@ -423,7 +460,8 @@ class Proto:
                 raise CommandError("Wi-Fi is off")
             return {"dropped": True}
         if action != "set":
-            raise CommandError('wifi action must be "status", "set" or "drop"')
+            raise CommandError(
+                'wifi action must be "status", "set", "drop" or "off"')
         if source != "usb":
             raise CommandError("Wi-Fi credentials can only be set over USB")
         data = {}
@@ -437,6 +475,21 @@ class Proto:
             raise CommandError("wifi set needs ssid and password")
         self.app.wifi_set(data)
         return {"saved": True, "note": "send reboot to use the new values"}
+
+    def cmd_blackbox(self, message, source, t_rx):
+        """Notes kept over restarts. Each line: boot number, ms, text."""
+        import blackbox
+        action = message.get("action", "read")
+        if action == "clear":
+            blackbox.clear()
+            return {"cleared": True}
+        if action != "read":
+            raise CommandError('blackbox action must be "read" or "clear"')
+        rows = message.get("rows", 40)
+        if (not isinstance(rows, int) or isinstance(rows, bool)
+                or not 1 <= rows <= 200):
+            raise CommandError("rows must be a whole number from 1 to 200")
+        return {"boot": self.app.boot_id, "lines": blackbox.read(rows)}
 
     def cmd_reboot(self, message, source, t_rx):
         self.app.motion.disable()

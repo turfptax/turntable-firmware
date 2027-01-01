@@ -11,6 +11,7 @@ import machine
 
 import hw
 import net
+import blackbox
 import ota
 import tmc2209
 import ttcfg
@@ -89,6 +90,9 @@ class App:
             uart, ttcfg.TMC_ADDRESS, time.ticks_ms, time.ticks_diff,
             time.sleep_ms))
         self.boot_id = int.from_bytes(os.urandom(3), "big")
+        blackbox.start(self.boot_id)
+        self.note("start reset=%s" % self.reset_cause)
+        self._watch = 0               # health checks still to be noted
         self.last_error = self._read_error()
         self.restart = False
         self.proto = Proto(self)
@@ -133,6 +137,20 @@ class App:
     def reboot(self):
         self.restart = True
 
+    def note(self, text):
+        """A line in the black box, kept over restarts."""
+        blackbox.note(text)
+
+    def watch(self, checks=5):
+        """Note the next health checks, good ones too (after enable)."""
+        self._watch = checks
+
+    def wifi_off(self):
+        """Radio off until the next restart, to take its current away."""
+        if self.server:
+            self.server.drop_all()
+        return self.wifi.off()
+
     def wifi_drop(self):
         """Leave the network on purpose, to try the reconnect."""
         if self.wifi.wlan is None:
@@ -163,6 +181,7 @@ class App:
         """Driver off, keep the text for status, tell everyone."""
         self.last_error = message
         self.pins.off()
+        self.note("fault: " + message)
         try:
             with open(ERROR_FILE, "w") as f:
                 f.write(message)
@@ -205,6 +224,9 @@ class App:
             self._health_ms = time.ticks_ms()
             if self.motion.enabled:
                 found = self.driver.health()
+                if self._watch and not found:
+                    self._watch -= 1
+                    self.note("health ok, motor output on")
                 if found:
                     self.fail("driver: " + ", ".join(found))
         while self.motion.events:
@@ -226,6 +248,7 @@ class App:
             if self.server:
                 self.server.service()
             time.sleep_ms(200)
+            self.note("restart now")
             machine.reset()
 
     def run(self):

@@ -41,11 +41,21 @@ def _failed(exc):
     print("main: stopped. Use USB to repair.")
 
 
+def _note(text):
+    try:
+        import blackbox
+        blackbox.note(text)
+    except Exception:
+        pass
+
+
 def _start():
     import ota
     if ota.take_hold():
+        _note("main: held, program not started")
         print("main: held for USB work. Reset to run the program.")
         return None
+    _note("main: starting the program")
     ota.boot()                # update or put back, when asked for
     from app import App
     return App()

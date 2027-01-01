@@ -85,6 +85,22 @@ class Wifi:
         except OSError:
             pass
 
+    def off(self):
+        """Radio off until the next restart. False if there is none."""
+        if self.wlan is None:
+            return False
+        wlan, self.wlan = self.wlan, None
+        self.error = "switched off until the next restart"
+        try:
+            wlan.disconnect()
+        except Exception:
+            pass
+        try:
+            wlan.active(False)
+        except Exception:
+            pass
+        return True
+
     def connected(self):
         return self.wlan is not None and self.wlan.isconnected()
 
