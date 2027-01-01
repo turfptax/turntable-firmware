@@ -6,7 +6,7 @@ import json
 from settings import SettingsError, current_plan
 from stepper import MotionError
 
-VERSION = "1.1"
+VERSION = "1.2"
 NOT_A_NUMBER = float("inf")
 
 
@@ -402,8 +402,12 @@ class Proto:
             self._idle_only()
             self._init_driver()
             self._recheck(out)
+        elif action == "read":
+            # Asks the driver now. ifcnt back at a low number, or gstat bit 0
+            # set, means the driver has restarted since the last setup.
+            out["live"] = self.app.driver.peek()
         elif action != "status":
-            raise CommandError('driver action must be "init" or "status"')
+            raise CommandError('driver action must be "init", "read" or "status"')
         out.update(self.app.driver.report())
         return out
 

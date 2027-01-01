@@ -165,6 +165,15 @@ class TMC2209:
         back["version"] = "0x%02X" % version
         return back
 
+    def peek(self):
+        """Live register values. Writes nothing, clears nothing."""
+        out = {}
+        for name, register in (("gstat", GSTAT), ("ifcnt", IFCNT),
+                               ("ioin", IOIN), ("chopconf", CHOPCONF),
+                               ("drv_status", DRV_STATUS)):
+            out[name] = "0x%08X" % self.read(register)
+        return out
+
     def problems(self):
         """List of reasons the driver can no longer be trusted."""
         found = []
@@ -216,6 +225,12 @@ class DriverControl:
             self.state = "error"
             self.detail = ", ".join(found)
         return found
+
+    def peek(self):
+        try:
+            return self.tmc.peek()
+        except TmcError as exc:
+            return {"error": str(exc)}
 
     def report(self):
         out = {"driver": self.state}
