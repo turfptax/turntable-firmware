@@ -30,9 +30,9 @@ MAX_CLIENTS = 3
 LOG_ROWS = 2000
 SCAN_ROWS = 1000     # rows kept by the scan command
 
-# Watchdog in milliseconds. 0 is off (for bring-up with the REPL). Once the
-# board works, 8000 is a good value. The smallest allowed is 3000.
-WDT_MS = 0
+# Watchdog in milliseconds. 0 is off. With it on, stopping the program on the
+# REPL restarts the board after this time: send "hold" over USB first.
+WDT_MS = 8000
 TICK_MS = 10
 MIN_SPS = 16         # lowest pulse rate the PWM is asked for
 HARD_MAX_SPS = 40000
