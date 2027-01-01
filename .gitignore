@@ -1,0 +1,11 @@
+wifi.json
+config.json
+settings.json
+last_error.txt
+update.json
+update_result.txt
+hold.txt
+ugit.py
+ugit.backup
+ugit_log.txt
+__pycache__/
